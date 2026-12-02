@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import type { StudentExamInfo } from "../data/mse2Datesheet";
 import { LoginScreen } from "../components/LoginScreen";
 import { NotificationBanner } from "../components/NotificationBanner";
 import {
@@ -24,7 +23,6 @@ import { Panel, EmptyMessage, OverlayDialog } from "../components/UI";
 import {
   RefreshCw,
   LogOut,
-  GraduationCap,
   CheckCircle2,
   AlertTriangle,
   Clock,
@@ -67,7 +65,6 @@ export interface DashboardData {
   datewiseAttendance: Record<string, DatewiseAttendanceState>;
   plannedBunks: Set<string>;
   bunkableDays: BunkableDay[];
-  studentExamInfo?: StudentExamInfo | null;
 }
 
 export interface DashboardHandlers {
@@ -217,39 +214,6 @@ export function Dashboard({ data, handlers }: { data: DashboardData; handlers: D
           {data.error && <Notice tone="var(--danger)" background="var(--danger-soft)">{data.error}</Notice>}
 
           <NotificationBanner studentName={data.attendance?.fullName} />
-
-          {data.studentExamInfo && data.studentExamInfo.examSlots.length > 0 && (
-            <div
-              className="standard-card rise-in border-l-primary"
-              style={{
-                padding: "14px 18px",
-                borderRadius: 12,
-                display: "grid",
-                gap: 10,
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <GraduationCap size={20} />
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14.5, color: "var(--text-primary)" }}>
-                      MSE 2 & PUE Datesheet ({data.studentExamInfo.degree} Sem {data.studentExamInfo.semester} • {data.studentExamInfo.branch})
-                    </div>
-                    <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
-                      Exams scheduled from Nov 18–26.
-                    </div>
-                  </div>
-                </div>
-                <Link
-                  to="/exam"
-                  className="action-button action-button--secondary"
-                  style={{ padding: "6px 12px", fontSize: 12.5, textDecoration: "none" }}
-                >
-                  View Datesheet →
-                </Link>
-              </div>
-            </div>
-          )}
 
           {/* PROMINENT OVERALL ATTENDANCE CARD */}
           {data.overallSummary && (

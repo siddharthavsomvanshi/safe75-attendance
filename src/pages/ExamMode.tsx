@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Panel, EmptyMessage } from '../components/UI';
 import { HallTicketCard } from '../components/Attendance/HallTicketCard';
-import { Clock, Search, Copy, CheckCheck, FileText, Plus, RefreshCw, Info } from '../components/Icons';
+import { Search, Copy, CheckCheck, FileText, Plus, RefreshCw, Info } from '../components/Icons';
 import type { StudentDetails } from '../types/kiet';
 import type { SubjectSummary } from '../utils/attendanceCalculations';
-import type { StudentExamInfo } from '../data/mse2Datesheet';
 
 interface ExamModeProps {
   attendance?: StudentDetails | null;
@@ -16,7 +15,6 @@ interface ExamModeProps {
     total: number;
     percentage: number;
   } | null;
-  studentExamInfo?: StudentExamInfo | null;
 }
 
 interface ExamResource {
@@ -136,7 +134,7 @@ function formatResourceType(type: string): string {
   }
 }
 
-export function ExamMode({ attendance, subjects, overallSummary, studentExamInfo }: ExamModeProps = {}) {
+export function ExamMode({ attendance, subjects, overallSummary }: ExamModeProps = {}) {
   const navigate = useNavigate();
   const [resources, setResources] = useState<ExamResource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -275,51 +273,6 @@ export function ExamMode({ attendance, subjects, overallSummary, studentExamInfo
         overallSummary={overallSummary}
       />
 
-      {studentExamInfo && studentExamInfo.examSlots.length > 0 && (
-        <Panel
-          title="Examination Datesheet"
-          subtitle={`${studentExamInfo.degree} • Semester ${studentExamInfo.semester} • Branch: ${studentExamInfo.branch}`}
-        >
-          <div style={{ display: "grid", gap: 10, padding: "4px 0" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 10 }}>
-              {studentExamInfo.examSlots.map((slot, index) => (
-                <div
-                  key={index}
-                  className="standard-card border-l-primary"
-                  style={{
-                    padding: "14px 16px",
-                    display: "grid",
-                    gap: 6,
-                    background: "var(--bg-card)",
-                    borderRadius: 12,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>
-                        {slot.subjectName}
-                      </div>
-                      <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
-                        Code: <strong>{slot.subjectCode}</strong>
-                      </div>
-                    </div>
-                    <span className="status-badge status-badge--info" style={{ fontSize: 11, padding: "2px 7px" }}>
-                      {slot.date} ({slot.day})
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", gap: 14, fontSize: 12, color: "var(--text-muted)", flexWrap: "wrap", marginTop: 2 }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <Clock size={12} style={{ color: "var(--primary)" }} />
-                      <strong>{slot.time}</strong>
-                    </span>
-                    {slot.mode && <span>{slot.mode}</span>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Panel>
-      )}
       <Panel
         title="Exam Mode"
         subtitle="Notes, PYQs, and key topics, organized and ready."

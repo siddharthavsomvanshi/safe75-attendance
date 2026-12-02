@@ -38,7 +38,6 @@ import type {
 } from "./utils/streak";
 
 import { getStudentExamSchedule } from "./data/mse2Datesheet";
-import type { StudentExamInfo } from "./data/mse2Datesheet";
 import { lazy, Suspense } from "react";
 import { Routes, Route, Link, useLocation, useNavigate } from "react-router-dom";
 import { Dashboard } from "./pages/Dashboard";
@@ -595,13 +594,16 @@ function App() {
           const futureWeekSchedules: ScheduleEntry[][] = [];
           for (let weekOffset = 1; weekOffset < FUTURE_WEEKS_TO_FETCH; weekOffset++) {
             futureWeekSchedules.push(
-              await fetchScheduleUnified(getWeekRange(now, weekOffset))
+              await fetchScheduleUnified(getWeekRange(now, weekOffset)).catch((weekErr) => {
+                console.warn(`Could not fetch schedule for week offset ${weekOffset}:`, weekErr);
+                return [] as ScheduleEntry[];
+              })
             );
           }
           const allFutureRaw = futureWeekSchedules.flat();
           rawFutureWeekSchedulesRef.current = allFutureRaw;
 
-          const combinedAllSchedules = [currentWeekSchedule, ...allFutureRaw];
+          const combinedAllSchedules = [...currentWeekSchedule, ...allFutureRaw];
           const futureSchedContext = computeStudentScheduleContext(
             attendanceData,
             currentWeekSchedule,
@@ -670,7 +672,7 @@ function App() {
 
   // When Saturday Simulator or Academic Events change, re-enrich schedules in memory instantly
   useEffect(() => {
-    if (!attendance || rawCurrentWeekScheduleRef.current.length === 0) return;
+    if (!attendance || (rawCurrentWeekScheduleRef.current.length === 0 && rawFutureWeekSchedulesRef.current.length === 0)) return;
     const combinedAll = [
       ...rawCurrentWeekScheduleRef.current,
       ...rawFutureWeekSchedulesRef.current,
@@ -884,7 +886,6 @@ function App() {
     datewiseAttendance,
     plannedBunks,
     bunkableDays,
-    studentExamInfo,
   };
 
   const dashboardHandlers = {
@@ -1118,7 +1119,7 @@ function App() {
           <Route path="/multiverse" element={<MultiversePage data={multiverseData} />} />
           <Route path="/calendar" element={<CalendarPage data={calendarData} />} />
           <Route path="/history" element={<AttendanceHistory studentContext={studentContext} subjects={subjectSummaries} knownSchedule={currentWeekFullClasses} />} />
-          <Route path="/exam" element={<Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>Loading exam resources...</div>}><ExamMode attendance={attendance} subjects={subjectSummaries} overallSummary={overallSummary} studentExamInfo={studentExamInfo} /></Suspense>} />
+          <Route path="/exam" element={<Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>Loading exam resources...</div>}><ExamMode attendance={attendance} subjects={subjectSummaries} overallSummary={overallSummary} /></Suspense>} />
           <Route path="/contribute" element={<Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>Loading upload form...</div>}><Contribute /></Suspense>} />
           <Route path="/feedback" element={<Snitch attendance={attendance} studentContext={studentContext} />} />
           <Route path="/admin-login" element={
