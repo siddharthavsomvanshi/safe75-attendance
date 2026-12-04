@@ -2,9 +2,10 @@ import React from "react";
 import { Panel, EmptyMessage } from "../components/UI";
 import { Clock, MapPin, User } from "../components/Icons";
 import type { ScheduleEntry } from "../types/kiet";
-import type { StudentExamInfo } from "../data/mse2Datesheet";
+import type { StudentExamInfo } from "../data/eseDatesheet";
+import { LAST_CLASS_DATE, getAcademicPhaseForDate } from "../data/eseDatesheet";
 import type { AcademicEvent } from "../services/academicEvents";
-import { formatScheduleDay, formatScheduleTime, parseKietDateTime } from "../utils/date";
+import { formatIsoDate, formatScheduleDay, formatScheduleTime, parseKietDateTime } from "../utils/date";
 
 export interface CalendarData {
   upcomingClasses: ScheduleEntry[];
@@ -26,12 +27,39 @@ export function CalendarPage({ data }: { data: CalendarData }) {
     return parseKietDateTime(groupedClasses[a][0].start).getTime() - parseKietDateTime(groupedClasses[b][0].start).getTime();
   });
 
+  const todayIso = formatIsoDate(new Date());
+  const academicPhase = getAcademicPhaseForDate(todayIso);
+
   return (
     <section style={{ display: "grid", gap: 14 }}>
       <Panel
         title="Weekly Timetable"
-        subtitle="Your complete schedule for the current week."
+        subtitle={
+          todayIso <= LAST_CLASS_DATE
+            ? "Remaining classes for this week (last day of college: Dec 9, followed by Prep Break)."
+            : "Odd Semester 2026-27 classes concluded on Dec 9."
+        }
       >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "8px 12px",
+            borderRadius: 8,
+            marginBottom: 12,
+            background: academicPhase.kind === "regular" ? "var(--info-soft)" : "var(--warning-soft)",
+            border: `1px solid ${academicPhase.kind === "regular" ? "var(--info-border)" : "var(--warning-border)"}`,
+            color: "var(--text-primary)",
+            fontSize: 12.5,
+            gap: 8,
+            flexWrap: "wrap",
+          }}
+        >
+          <span>
+            <strong>Semester Timeline:</strong> Last day of classes is <strong>Dec 9</strong> • Prep Break <strong>Dec 10–13</strong> • ESE <strong>Dec 14–31</strong>.
+          </span>
+        </div>
         {data.applicableAcademicEvents && data.applicableAcademicEvents.length > 0 && (
           <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
             {data.applicableAcademicEvents.map((ev) => (
@@ -63,7 +91,15 @@ export function CalendarPage({ data }: { data: CalendarData }) {
         )}
 
         {dayLabels.length === 0 ? (
-          <EmptyMessage message="No classes found for this week." />
+          <EmptyMessage
+            message={
+              academicPhase.kind === "prep_break"
+                ? "Prep Break active (Dec 10–13). No classes scheduled."
+                : academicPhase.kind === "ese_window"
+                ? "End Semester Exams are underway (Dec 14–31). Check the Exam tab for your datesheet."
+                : "No remaining classes found for this week."
+            }
+          />
         ) : (
           <div className="schedule-scroll-container">
             <div style={{ display: "flex", gap: 14, minWidth: "max-content", paddingBottom: 6 }}>

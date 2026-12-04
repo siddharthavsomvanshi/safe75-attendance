@@ -1,5 +1,5 @@
 import type { ScheduleEntry } from "../types/kiet";
-import { GLOBAL_HOLIDAYS } from "../data/mse2Datesheet";
+import { GLOBAL_HOLIDAYS, LAST_CLASS_DATE } from "../data/eseDatesheet";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("en-IN", {
   weekday: "short",
@@ -235,8 +235,13 @@ export function getUpcomingClasses(
     .filter((entry) => {
       const eventDate = formatIsoDate(parseKietDateTime(entry.start));
 
-      // Global off-days / holidays (e.g. 2026-11-06)
+      // Global off-days / holidays (e.g. 2026-11-06, Prep Break)
       if (GLOBAL_HOLIDAYS[eventDate]) {
+        return false;
+      }
+
+      // No regular classes after last day of college (2026-12-09 -> Prep Break & ESE)
+      if (eventDate > LAST_CLASS_DATE) {
         return false;
       }
 
@@ -302,8 +307,13 @@ export function getWeeklyClasses(
     .filter((entry) => {
       const eventDate = formatIsoDate(parseKietDateTime(entry.start));
 
-      // Global off-days / holidays (e.g. 2026-11-06)
+      // Global off-days / holidays (e.g. 2026-11-06, Prep Break)
       if (GLOBAL_HOLIDAYS[eventDate]) {
+        return false;
+      }
+
+      // No regular classes after last day of college (2026-12-09 -> Prep Break & ESE)
+      if (eventDate > LAST_CLASS_DATE) {
         return false;
       }
 

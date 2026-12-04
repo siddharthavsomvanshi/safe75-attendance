@@ -28,6 +28,8 @@ import type {
 import type { StudentDetails } from "../types/kiet";
 import type { DayStreakRecord, SubjectAbsencesByDate } from "../utils/streak";
 import type { AcademicEvent, MirrorDay } from "../services/academicEvents";
+import { LAST_CLASS_DATE, getAcademicPhaseForDate } from "../data/eseDatesheet";
+import { getCurrentWeekSaturdayIso } from "../utils/date";
 
 function formatDateKeyLabel(dateKey: string): string {
   const [year, month, day] = dateKey.split("-").map(Number);
@@ -1162,6 +1164,37 @@ export function Strategy({ data, handlers }: { data: StrategyData; handlers: Str
                 </div>
               </div>
 
+              {(() => {
+                const todayIso = formatIsoDate(new Date());
+                const phase = getAcademicPhaseForDate(todayIso);
+                return (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "10px 14px",
+                      borderRadius: 10,
+                      background: phase.kind === "regular" ? "var(--info-soft)" : "var(--warning-soft)",
+                      border: `1px solid ${phase.kind === "regular" ? "var(--info-border)" : "var(--warning-border)"}`,
+                      color: "var(--text-primary)",
+                      fontSize: 13,
+                      gap: 10,
+                      flexWrap: "wrap",
+                      boxSizing: "border-box",
+                      width: "100%",
+                    }}
+                  >
+                    <span>
+                      <strong>Last Day of College: Dec 9</strong> — Prep Break runs <strong>Dec 10–13</strong>, followed by <strong>ESE (Dec 14–31)</strong>. Only classes through Dec 9 are included.
+                    </span>
+                    <span className="status-badge status-badge--neutral" style={{ fontSize: 11, padding: "2px 8px" }}>
+                      Cutoff: {LAST_CLASS_DATE}
+                    </span>
+                  </div>
+                );
+              })()}
+
               {/* Academic Events Notice (if any branch-specific or college off-days exist) */}
               {data.applicableAcademicEvents && data.applicableAcademicEvents.length > 0 && (
                 <div style={{ display: "grid", gap: 8, width: "100%", minWidth: 0 }}>
@@ -1202,7 +1235,8 @@ export function Strategy({ data, handlers }: { data: StrategyData; handlers: Str
                 </div>
               )}
 
-              {/* Working Saturday Simulator Card */}
+              {/* Working Saturday Simulator Card (only while regular classes are active before Dec 9) */}
+              {getCurrentWeekSaturdayIso() <= LAST_CLASS_DATE && (
               <div
                 style={{
                   display: "flex",
@@ -1288,6 +1322,7 @@ export function Strategy({ data, handlers }: { data: StrategyData; handlers: Str
                   </button>
                 </div>
               </div>
+              )}
 
               <div
                 className="planner-two-col-grid"

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { getStudentExamSchedule, normalizeBranch, normalizeSemester } from '../data/mse2Datesheet';
+import { getStudentExamSchedule, normalizeBranch, normalizeSemester, LAST_CLASS_DATE } from '../data/eseDatesheet';
 import type { ScheduleEntry, StudentDetails } from '../types/kiet';
 import {
   formatIsoDate,
@@ -269,8 +269,8 @@ export function computeStudentScheduleContext(
     }
   }
 
-  // Student's local Working Saturday simulator toggle
-  if (saturdaySimulator && saturdaySimulator.enabled) {
+  // Student's local Working Saturday simulator toggle (only before semester ends)
+  if (saturdaySimulator && saturdaySimulator.enabled && saturdaySimulator.saturdayDateIso <= LAST_CLASS_DATE) {
     allowedSaturdayDates.add(saturdaySimulator.saturdayDateIso);
     daySwaps.push({
       date: saturdaySimulator.saturdayDateIso,

@@ -3,8 +3,8 @@ import { fetchScheduleUnified, fetchDatewiseAttendanceUnified } from "../service
 import { getWeekRange, parseKietDateTime, formatIsoDate, getPreviousWorkingDay, formatDisplayDate, matchesScheduleTimeSlot, normalizeIsoDateString } from "../utils/date";
 import type { StudentContext } from "../App";
 import type { StudentDetails, ScheduleEntry, DatewiseAttendanceBucket } from "../types/kiet";
-import { GLOBAL_HOLIDAYS } from "../data/mse2Datesheet";
-import type { StudentExamInfo } from "../data/mse2Datesheet";
+import { GLOBAL_HOLIDAYS, LAST_CLASS_DATE, getAcademicPhaseForDate } from "../data/eseDatesheet";
+import type { StudentExamInfo } from "../data/eseDatesheet";
 import { Notice, StatusCard, secondaryButtonStyle } from "../App";
 import { Panel } from "../components/UI";
 import { formatScheduleTime } from "../utils/date";
@@ -72,11 +72,15 @@ export function TodayStatus({ attendance, studentContext, studentExamInfo, known
          moduleScheduleCaches[weekRange.weekStartDate] = schedule;
       }
       
-      const entriesForDay = (schedule || []).filter((entry: ScheduleEntry) => {
-         if (entry.type !== "CLASS") return false;
-         const entryDate = formatIsoDate(parseKietDateTime(entry.start));
-         return entryDate === targetDateIso;
-      }).sort((a: ScheduleEntry, b: ScheduleEntry) => parseKietDateTime(a.start).getTime() - parseKietDateTime(b.start).getTime());
+      const isSemesterOffDay = targetDateIso > LAST_CLASS_DATE || Boolean(GLOBAL_HOLIDAYS[targetDateIso]);
+
+      const entriesForDay = isSemesterOffDay
+        ? []
+        : (schedule || []).filter((entry: ScheduleEntry) => {
+            if (entry.type !== "CLASS") return false;
+            const entryDate = formatIsoDate(parseKietDateTime(entry.start));
+            return entryDate === targetDateIso;
+          }).sort((a: ScheduleEntry, b: ScheduleEntry) => parseKietDateTime(a.start).getTime() - parseKietDateTime(b.start).getTime());
 
       // Match entries with courseId and courseCompId
       const classesWithIds: TodayClass[] = entriesForDay.map((entry: ScheduleEntry) => {
@@ -315,21 +319,12 @@ export function TodayStatus({ attendance, studentContext, studentExamInfo, known
         const targetDateObj = mode === "today" ? new Date() : getPreviousWorkingDay(new Date());
         const targetDateIso = formatIsoDate(targetDateObj);
         const holidayReason = GLOBAL_HOLIDAYS[targetDateIso];
+        const academicPhase = getAcademicPhaseForDate(targetDateIso);
         const matchingExamSlots = studentExamInfo?.examSlots?.filter((slot) => slot.date === targetDateIso) ?? [];
-
-        if (holidayReason) {
-          return (
-            <Panel title="College Off / No Classes" subtitle={holidayReason}>
-              <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
-                <strong>{holidayReason}</strong> ({formatDisplayDate(targetDateObj)}). No lectures are scheduled for this day.
-              </div>
-            </Panel>
-          );
-        }
 
         if (matchingExamSlots.length > 0) {
           return (
-            <Panel title="MSE 2 Examination Day" subtitle={`Scheduled exams for ${formatDisplayDate(targetDateObj)}`}>
+            <Panel title="ESE Examination Day" subtitle={`Scheduled End Semester Exams for ${formatDisplayDate(targetDateObj)}`}>
               <div style={{ display: "grid", gap: 10, padding: "4px 0" }}>
                 {matchingExamSlots.map((slot, idx) => (
                   <div
@@ -354,6 +349,36 @@ export function TodayStatus({ attendance, studentContext, studentExamInfo, known
                     </div>
                   </div>
                 ))}
+              </div>
+            </Panel>
+          );
+        }
+
+        if (academicPhase.kind === "prep_break") {
+          return (
+            <Panel title="Preparation Break" subtitle="No classes scheduled (Dec 10 – Dec 13)">
+              <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
+                <strong>Prep Break</strong> ({formatDisplayDate(targetDateObj)}). Last day of college was Dec 9; End Semester Exams begin Dec 14.
+              </div>
+            </Panel>
+          );
+        }
+
+        if (academicPhase.kind === "ese_window") {
+          return (
+            <Panel title="ESE Window — No Exam Scheduled" subtitle="End Semester Examinations (Dec 14 – Dec 31)">
+              <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
+                No exam scheduled for your branch on <strong>{formatDisplayDate(targetDateObj)}</strong>. Regular classes concluded on Dec 9.
+              </div>
+            </Panel>
+          );
+        }
+
+        if (holidayReason || academicPhase.kind === "semester_over") {
+          return (
+            <Panel title="College Off / No Classes" subtitle={holidayReason || academicPhase.label}>
+              <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
+                <strong>{holidayReason || academicPhase.label}</strong> ({formatDisplayDate(targetDateObj)}). No lectures are scheduled for this day.
               </div>
             </Panel>
           );

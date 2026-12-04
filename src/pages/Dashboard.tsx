@@ -1,5 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import type { StudentExamInfo } from "../data/eseDatesheet";
+import { LAST_CLASS_DATE, getAcademicPhaseForDate } from "../data/eseDatesheet";
 import { LoginScreen } from "../components/LoginScreen";
 import { NotificationBanner } from "../components/NotificationBanner";
 import {
@@ -23,6 +25,7 @@ import { Panel, EmptyMessage, OverlayDialog } from "../components/UI";
 import {
   RefreshCw,
   LogOut,
+  GraduationCap,
   CheckCircle2,
   AlertTriangle,
   Clock,
@@ -45,7 +48,7 @@ import type {
 } from "../App";
 import type { ScheduleEntry, StudentDetails } from "../types/kiet";
 import type { StreakResult } from "../utils/streak";
-import { formatCapturedAt, formatScheduleDay, formatScheduleTime } from "../utils/date";
+import { formatCapturedAt, formatIsoDate, formatScheduleDay, formatScheduleTime } from "../utils/date";
 
 export interface DashboardData {
   extensionDetected: boolean;
@@ -65,6 +68,7 @@ export interface DashboardData {
   datewiseAttendance: Record<string, DatewiseAttendanceState>;
   plannedBunks: Set<string>;
   bunkableDays: BunkableDay[];
+  studentExamInfo?: StudentExamInfo | null;
 }
 
 export interface DashboardHandlers {
@@ -215,6 +219,77 @@ export function Dashboard({ data, handlers }: { data: DashboardData; handlers: D
 
           <NotificationBanner studentName={data.attendance?.fullName} />
 
+          {(() => {
+            const todayIso = formatIsoDate(new Date());
+            const phase = getAcademicPhaseForDate(todayIso);
+            const hasEseSlots = Boolean(data.studentExamInfo && data.studentExamInfo.examSlots.length > 0);
+            if (!hasEseSlots && todayIso > "2026-12-31") return null;
+
+            const titleText =
+              phase.kind === "prep_break"
+                ? "Prep Break Active (Dec 10–13)"
+                : phase.kind === "ese_window"
+                ? `ESE Examination Schedule (${data.studentExamInfo?.degree} Sem ${data.studentExamInfo?.semester} • ${data.studentExamInfo?.branch})`
+                : "Last Day of College: Dec 9 • Prep Break Next";
+
+            const subtitleText =
+              phase.kind === "prep_break"
+                ? "Regular classes concluded on Dec 9. End Semester Exams begin Dec 14."
+                : phase.kind === "ese_window"
+                ? "End Semester Exams run Dec 14–31. Regular classes concluded on Dec 9."
+                : "Classes run through Dec 9, followed by Prep Break (Dec 10–13) and ESE (Dec 14–31).";
+
+            return (
+              <div
+                className="standard-card rise-in border-l-primary"
+                style={{
+                  padding: "12px 16px",
+                  borderRadius: 12,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 8,
+                      background: "var(--primary-soft)",
+                      color: "var(--primary)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <GraduationCap size={18} />
+                  </div>
+                  <div style={{ display: "grid", gap: 2 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>
+                      {titleText}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>
+                      {subtitleText}
+                    </div>
+                  </div>
+                </div>
+                {hasEseSlots && (
+                  <Link
+                    to="/exam"
+                    className="action-button action-button--secondary"
+                    style={{ padding: "6px 12px", fontSize: 12.5, textDecoration: "none" }}
+                  >
+                    View ESE Datesheet →
+                  </Link>
+                )}
+              </div>
+            );
+          })()}
+
           {/* PROMINENT OVERALL ATTENDANCE CARD */}
           {data.overallSummary && (
             <section
@@ -339,7 +414,9 @@ export function Dashboard({ data, handlers }: { data: DashboardData; handlers: D
                   }}
                 >
                   <Clock size={12} />
-                  {data.overallSummary.upcomingCount} classes remaining in schedule
+                  {formatIsoDate(new Date()) <= LAST_CLASS_DATE
+                    ? `${data.overallSummary.upcomingCount} classes remaining until Dec 9 (Prep Break)`
+                    : `${data.overallSummary.upcomingCount} classes remaining in schedule`}
                 </span>
               </div>
 
